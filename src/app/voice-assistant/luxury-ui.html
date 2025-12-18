@@ -1,0 +1,285 @@
+<div class="voice-assistant-container">
+  <div class="assistant-header">
+    <div class="header-content">
+      <h1 class="assistant-title">
+        <span class="icon">🎤</span>
+        Voice Assistant AI
+      </h1>
+      <p class="assistant-subtitle">Book hospital appointments with voice commands</p>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <!-- Voice Control Section -->
+    <div class="voice-section card">
+      <div class="mic-container">
+        <button 
+          class="mic-button" 
+          [class.listening]="isListening()"
+          [class.speaking]="isSpeaking()"
+          [class.disabled]="!speechSupported()"
+          (click)="isListening() ? stopListening() : startListening()"
+          type="button"
+          [disabled]="isSpeaking() || !speechSupported()">
+          <div class="mic-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" y1="19" x2="12" y2="23"></line>
+              <line x1="8" y1="23" x2="16" y2="23"></line>
+            </svg>
+          </div>
+          <span class="mic-status">
+            @if (isListening()) {
+              Listening...
+            } @else if (isSpeaking()) {
+              Speaking...
+            } @else {
+              Click to Speak
+            }
+          </span>
+        </button>
+      </div>
+
+      @if (errorMessage()) {
+        <div class="message-box error-box">
+          <span class="icon-wrapper">⚠️</span>
+          <strong>Error:</strong> {{ errorMessage() }}
+        </div>
+      }
+      
+      @if (!speechSupported()) {
+        <div class="message-box warning-box">
+          <span class="icon-wrapper">⚠️</span>
+          <strong>Browser Not Supported:</strong> Speech recognition requires Chrome or Edge browser. Please switch browsers to use voice commands.
+        </div>
+      }
+      
+      @if (transcript()) {
+        <div class="message-box transcript-box">
+          <span class="icon-wrapper">💬</span>
+          <strong>You said:</strong> {{ transcript() }}
+        </div>
+      }
+      
+      <!-- Quick Commands -->
+      <div class="quick-commands">
+        <p class="quick-commands-title">
+          <span class="icon-wrapper">⚡</span>
+          Quick Commands:
+        </p>
+        <div class="command-buttons">
+          <button class="cmd-btn" (click)="useQuickCommand('list hospitals')" type="button">
+            <span class="icon-wrapper">🏥</span>
+            List Hospitals
+          </button>
+          <button class="cmd-btn" (click)="useQuickCommand('available doctors at City General Hospital')" type="button">
+            <span class="icon-wrapper">👨‍⚕️</span>
+            Doctors at City General
+          </button>
+          <button class="cmd-btn" (click)="useQuickCommand('available doctors at Metro Medical Center')" type="button">
+            <span class="icon-wrapper">👩‍⚕️</span>
+            Doctors at Metro
+          </button>
+          <button class="cmd-btn" (click)="useQuickCommand('help')" type="button">
+            <span class="icon-wrapper">❓</span>
+            Help
+          </button>
+        </div>
+      </div>
+      
+      <!-- Text Input Fallback -->
+      <div class="text-input-section">
+        <button class="toggle-input-btn" (click)="toggleTextInput()" type="button">
+          <span class="icon-wrapper">⌨️</span>
+          {{ showTextInput() ? 'Hide' : 'Type Instead' }} Text Input
+        </button>
+        
+        @if (showTextInput()) {
+          <div class="input-box">
+            <input 
+              type="text" 
+              [value]="textInput()"
+              (input)="textInput.set($any($event.target).value)"
+              (keyup.enter)="submitTextInput()"
+              placeholder="Type your command here (e.g., 'list hospitals')"
+              class="text-input-field">
+            <button class="submit-btn" (click)="submitTextInput()" type="button">
+              <span class="icon-wrapper">📤</span>
+              Send
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Conversation History -->
+    <div class="conversation-section card">
+      <div class="card-header">
+        <h2>
+          <span class="icon-wrapper">💬</span>
+          Conversation
+        </h2>
+        <button class="clear-btn" (click)="clearConversation()" type="button">
+          <span class="icon-wrapper">🗑️</span>
+          Clear
+        </button>
+      </div>
+      <div class="conversation-list">
+        @if (conversation().length === 0) {
+          <div class="empty-state">
+            <p>Start a conversation by clicking the microphone button!</p>
+            <div class="suggestions">
+              <p>
+                <span class="icon-wrapper">💡</span>
+                <strong>Try saying:</strong>
+              </p>
+              <ul>
+                <li>
+                  <span class="icon-wrapper">🎤</span>
+                  "List hospitals"
+                </li>
+                <li>
+                  <span class="icon-wrapper">👨‍⚕️</span>
+                  "Available doctors at City General Hospital"
+                </li>
+                <li>
+                  <span class="icon-wrapper">📅</span>
+                  "Book appointment with Dr. Sarah Johnson"
+                </li>
+              </ul>
+            </div>
+          </div>
+        } @else {
+          @for (message of conversation(); track $index) {
+            <div class="message" [class.user]="message.role === 'user'" [class.assistant]="message.role === 'assistant'">
+              <div class="message-avatar">
+                @if (message.role === 'user') {
+                  👤
+                } @else {
+                  🤖
+                }
+              </div>
+              <div class="message-content">
+                {{ message.text }}
+              </div>
+            </div>
+          }
+        }
+      </div>
+    </div>
+
+    <!-- Available Doctors -->
+    @if (availableDoctors().length > 0) {
+      <div class="doctors-section card">
+        <div class="card-header">
+          <h2>
+            <span class="icon-wrapper">👨‍⚕️</span>
+            Available Doctors at {{ currentHospital()?.name }}
+          </h2>
+        </div>
+        <div class="doctors-grid">
+          @for (doctor of availableDoctors(); track doctor.id) {
+            <div class="doctor-card">
+              <div class="doctor-info">
+                <h3>
+                  <span class="icon-wrapper">👨‍⚕️</span>
+                  {{ doctor.name }}
+                </h3>
+                <p class="specialization">
+                  <span class="icon-wrapper">📋</span>
+                  {{ doctor.specialization }}
+                </p>
+                <div class="slots">
+                  <strong>
+                    <span class="icon-wrapper">⏰</span>
+                    Available Slots:
+                  </strong>
+                  <div class="slot-list">
+                    @for (slot of doctor.availableSlots; track slot) {
+                      <span class="slot-badge">
+                        <span class="icon-wrapper">🕒</span>
+                        {{ slot }}
+                      </span>
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Bookings Section -->
+    @if (bookings().length > 0) {
+      <div class="bookings-section card">
+        <div class="card-header">
+          <h2>
+            <span class="icon-wrapper">📅</span>
+            Your Appointments
+          </h2>
+        </div>
+        <div class="bookings-list">
+          @for (booking of bookings(); track booking.id) {
+            <div class="booking-card">
+              <div class="booking-header">
+                <h3>
+                  <span class="icon-wrapper">👨‍⚕️</span>
+                  {{ booking.doctorName }}
+                </h3>
+                <div class="booking-actions">
+                  <button class="download-btn" (click)="downloadAppointmentPDF(booking)" type="button">
+                    <span class="icon-wrapper">📄</span>
+                    Download PDF
+                  </button>
+                  <button class="cancel-btn" (click)="cancelBooking(booking.id)" type="button">
+                    <span class="icon-wrapper">❌</span>
+                    Cancel
+                  </button>
+                </div>
+              </div>
+              <div class="booking-details">
+                <p>
+                  <strong>
+                    <span class="icon-wrapper">🏥</span>
+                    Hospital:
+                  </strong> 
+                  {{ booking.hospitalName }}
+                </p>
+                <p>
+                  <strong>
+                    <span class="icon-wrapper">📅</span>
+                    Date:
+                  </strong> 
+                  {{ booking.date }}
+                </p>
+                <p>
+                  <strong>
+                    <span class="icon-wrapper">⏰</span>
+                    Time:
+                  </strong> 
+                  {{ booking.slot }}
+                </p>
+                <p>
+                  <strong>
+                    <span class="icon-wrapper">👤</span>
+                    Patient:
+                  </strong> 
+                  {{ booking.patientName }}
+                </p>
+                <p>
+                  <strong>
+                    <span class="icon-wrapper">🔢</span>
+                    Booking ID:
+                  </strong> 
+                  {{ booking.id }}
+                </p>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</div>

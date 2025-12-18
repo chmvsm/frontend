@@ -1,0 +1,130 @@
+<div class="voice-assistant-container">
+  <div class="glass-panel">
+    <!-- Header Section -->
+    <div class="header-section">
+      <h1 class="app-title">Voice Assistant AI</h1>
+      <p class="app-subtitle">Book hospital appointments with voice commands</p>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="main-content-area">
+      <!-- Microphone Section -->
+      <div class="mic-section">
+        <button 
+          class="mic-button" 
+          [class.listening]="isListening()"
+          [class.speaking]="isSpeaking()"
+          [class.disabled]="!speechSupported()"
+          (click)="isListening() ? stopListening() : startListening()"
+          type="button"
+          [disabled]="isSpeaking() || !speechSupported()">
+          <div class="mic-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" y1="19" x2="12" y2="23"></line>
+              <line x1="8" y1="23" x2="16" y2="23"></line>
+            </svg>
+          </div>
+          <span class="mic-status">
+            @if (isListening()) {
+              Listening...
+            } @else if (isSpeaking()) {
+              Speaking...
+            } @else {
+              Click to Speak
+            }
+          </span>
+        </button>
+      </div>
+
+      <!-- Quick Commands Section -->
+      <div class="quick-commands-section">
+        <h3 class="section-title">Quick Commands</h3>
+        <div class="command-buttons">
+          <button class="command-pill" (click)="useQuickCommand('list hospitals')" type="button">List Hospitals</button>
+          <button class="command-pill" (click)="useQuickCommand('available doctors at City General Hospital')" type="button">City General Doctors</button>
+          <button class="command-pill" (click)="useQuickCommand('available doctors at Metro Medical Center')" type="button">Metro Doctors</button>
+          <button class="command-pill" (click)="useQuickCommand('help')" type="button">Help</button>
+        </div>
+      </div>
+
+      <!-- Conversation Section -->
+      <div class="conversation-section">
+        <div class="conversation-header">
+          <h3 class="section-title">Conversation</h3>
+          <button class="clear-btn" (click)="clearConversation()" type="button">Clear</button>
+        </div>
+        <div class="conversation-list">
+          @if (conversation().length === 0) {
+            <div class="empty-state">
+              <p class="empty-message">Start a conversation by clicking the microphone button!</p>
+              <div class="suggestions">
+                <p class="suggestion-title"><strong>Try saying:</strong></p>
+                <ul class="suggestion-list">
+                  <li class="suggestion-item">"List hospitals"</li>
+                  <li class="suggestion-item">"Available doctors at City General Hospital"</li>
+                  <li class="suggestion-item">"Book appointment with Dr. Sarah Johnson"</li>
+                </ul>
+              </div>
+            </div>
+          } @else {
+            @for (message of conversation(); track $index) {
+              <div class="message-bubble" [class.user]="message.role === 'user'" [class.assistant]="message.role === 'assistant'">
+                <div class="message-avatar">
+                  @if (message.role === 'user') {
+                    👤
+                  } @else {
+                    🤖
+                  }
+                </div>
+                <div class="message-content">
+                  <div class="message-text">{{ message.text }}</div>
+                  <div class="message-time">{{ getCurrentTime() }}</div>
+                </div>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Input Section -->
+    <div class="input-section">
+      <div class="text-input-container">
+        <input 
+          type="text" 
+          [value]="textInput()"
+          (input)="textInput.set($any($event.target).value)"
+          (keyup.enter)="submitTextInput()"
+          placeholder="Type your message here..."
+          class="text-input">
+        <button class="send-button" (click)="submitTextInput()" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Status Messages -->
+    @if (errorMessage()) {
+      <div class="status-message error">
+        <strong>Error:</strong> {{ errorMessage() }}
+      </div>
+    }
+    
+    @if (!speechSupported()) {
+      <div class="status-message warning">
+        <strong>Browser Not Supported:</strong> Speech recognition requires Chrome or Edge browser.
+      </div>
+    }
+    
+    @if (transcript()) {
+      <div class="status-message info">
+        <strong>You said:</strong> {{ transcript() }}
+      </div>
+    }
+  </div>
+</div>
